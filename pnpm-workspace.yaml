@@ -1,3 +1,6 @@
+packages:
+  - "agents/*"
+
 onlyBuiltDependencies:
   - sharp
 
