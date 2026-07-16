@@ -22,6 +22,7 @@ import {
   getBackOfficeSales,
   getBackOfficeStock,
   getBackOfficeSupportTickets,
+  getProductById,
 } from "@/lib/api";
 import { start } from "workflow/api";
 import { returnFlow } from "./workflows/return-flow";
@@ -61,6 +62,7 @@ export const searchProducts = tool({
       ),
   }),
   execute: async ({ query, category }) => {
+    "use step"; 
     try {
       const products = await getProducts({
         search: query,
@@ -88,10 +90,45 @@ export const searchProducts = tool({
   },
 });
 
+export const getProductDetails = tool({
+  description: `Get detailed information about a product in the Vercel swag store. Use this tool when the user asks for details about a specific product.`,
+  inputSchema: z.object({
+    productId: z
+      .string()
+      .describe(`The ID of the product to retrieve details for.`),
+  }),
+  execute: async ({ productId }) => {
+    "use step"; 
+    try {
+      const product = await getProductById(productId);
+      if (!product) {
+        return { error: `Product with ID ${productId} not found.` };
+      }
+      return {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        description: product.description,
+        price: product.price,
+        currency: product.currency,
+        category: product.category,
+        images: product.images,
+        featured: product.featured,
+        tags: product.tags,
+      };
+    } catch (err) {
+      const message =
+        err instanceof ApiRequestError ? err.message : "Unknown error";
+      return { error: message };
+    }
+  }
+});
+
 export const getAllCategories = tool({
   description: `List every product category available in the Vercel swag store, along with the number of products in each. Use this when the user asks what categories exist, what kinds of products are sold, or wants to browse the store at a high level.`,
   inputSchema: z.object({}),
   execute: async () => {
+    "use step"; 
     try {
       const categories = await getCategories();
       return {
@@ -121,6 +158,7 @@ export const returnOrder = tool({
       .describe("Why the user is returning the order."),
   }),
   execute: async ({ orderId, reason }) => {
+    "use step"; 
     const run = await start(returnFlow, [orderId, reason]);
     return {
       runId: run.runId,
